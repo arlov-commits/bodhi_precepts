@@ -143,8 +143,9 @@ looking right.
   2026-12-29 by drawing 400 random settings in the real page and comparing
   every day to the end of the data with the widget's reading of the key: no
   difference. The widget also reads `data.csv` by column name.
-- **`saveSettings()` calls `renderWidgetKey()`**, so the bar needs no call of
-  its own from a new control, as long as the control saves through it.
+- **`saveSettings()` calls `renderWidgetKey()`**, so the key needs no call
+  of its own from a new control, as long as the control saves through it. The
+  key belongs at the foot of Settings and nowhere else.
 - **The Precepts view is scoped, and it has to stay that way.** Its CSS lives
   under `#view-precepts`, the seven class names this page already spends
   elsewhere are prefixed `p-` there (`.p-card`, `.p-tags`, `.p-lit`, …), and

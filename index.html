@@ -179,12 +179,8 @@ body{
   overflow-x:clip;
 }
 
-/* The widget key, offered at the foot of every view while it is out of date */
-.widgetbar{flex:0 0 auto;font:inherit;font-size:.9rem;letter-spacing:.02em;
-  padding:.7rem 1rem;border:0;border-top:1px solid var(--line);
-  background-color:var(--fast);color:var(--bn-on);cursor:pointer}
-.widgetbar[hidden],#widget-setting[hidden]{display:none}
-.widgetbar:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
+/* The widget key: hidden from everyone who has no widget */
+#widget-setting[hidden]{display:none}
 #widget-state code{overflow-wrap:anywhere}
 
 /* ------------------------------------------------------------- shell */
@@ -1318,6 +1314,16 @@ body.no-dhuta .dhuta-only{display:none}
       <p class="state" id="opt-install-state"></p>
     </div>
 
+    <div class="setting">
+      <h3>Where this is kept</h3>
+      <p>These settings, the theme picked from the masthead, and the filters
+        and start date chosen on Upcoming are saved in this browser only,
+        under the key
+        <code>bodhi.settings</code>. Nothing is sent anywhere. Clearing your
+        browser data resets them.</p>
+      <button class="chip" type="button" id="opt-reset">Reset to defaults</button>
+    </div>
+
     <!-- Only for a reader who has the widget: hidden until the page has been
          opened from one. See "the widget key" in the script. -->
     <div class="setting" id="widget-setting" hidden>
@@ -1328,16 +1334,6 @@ body.no-dhuta .dhuta-only{display:none}
         old one in the widget's own settings, under App settings.</p>
       <button class="chip" type="button" id="widget-copy">Copy the key</button>
       <p class="state" id="widget-state"></p>
-    </div>
-
-    <div class="setting">
-      <h3>Where this is kept</h3>
-      <p>These settings, the theme picked from the masthead, and the filters
-        and start date chosen on Upcoming are saved in this browser only,
-        under the key
-        <code>bodhi.settings</code>. Nothing is sent anywhere. Clearing your
-        browser data resets them.</p>
-      <button class="chip" type="button" id="opt-reset">Reset to defaults</button>
     </div>
   </main>
 
@@ -1459,9 +1455,6 @@ body.no-dhuta .dhuta-only{display:none}
       </div>
     </div>
   </div>
-  <!-- Shown only while a widget exists and holds an older key. In flow like
-       the bar under it, and for the same reason. -->
-  <button class="widgetbar" type="button" id="widget-bar" hidden></button>
   <!-- In flow at the foot of the shell, so there is no viewport for it to be
        stranded outside of. The safe-area inset is padding rather than margin,
        so the bar's own ground still paints into it under a home indicator. -->
@@ -1792,15 +1785,13 @@ body.no-dhuta .dhuta-only{display:none}
     }
   }
   function renderWidgetKey(copied) {
-    var bar = document.getElementById("widget-bar");
     var fresh = widgetKey(true) === widget.copied;
     clearTimeout(widgetDone);
     document.getElementById("widget-setting").hidden = !widget.on;
-    bar.hidden = !widget.on || (fresh && !copied);
-    bar.textContent = copied ? "Copied. Paste it into the widget's App settings"
-      : "Your widget is out of date. Tap to copy its new key";
-    if (copied) widgetDone = setTimeout(renderWidgetKey, 6000);
     if (!widget.on) return;
+    document.getElementById("widget-copy").textContent =
+      copied === true ? "Copied" : "Copy the key";
+    if (copied === true) widgetDone = setTimeout(renderWidgetKey, 6000);
     var ahead = movesFor("fast").length + movesFor("recite").length;
     document.getElementById("widget-state").innerHTML =
       "<code>" + widgetKey() + "</code><br>" +
@@ -1833,8 +1824,13 @@ body.no-dhuta .dhuta-only{display:none}
       navigator.clipboard.writeText(key).then(done, fallback);
     else fallback();
   }
-  document.getElementById("widget-bar").addEventListener("click",
-    copyWidgetKey);
+  /* The widget's tap may open a browser tab while the installed app is
+     already running; both share this storage, so the app hears of it here. */
+  window.addEventListener("storage", function (e) {
+    if (e.key !== WIDGET_KEY) return;
+    loadWidget();
+    renderWidgetKey();
+  });
   document.getElementById("widget-copy").addEventListener("click",
     copyWidgetKey);
   /* Three themes, cycled from the masthead. Auto follows the device clock

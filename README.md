@@ -218,8 +218,8 @@ often touched, the rarest last — **Week start**, **Days on the Today view**,
 months**, **Install**, and then **Where this is kept**. The two panels that say which days carry a mark
 sit together in the middle. A new panel goes second from the bottom, above
 *Where this is kept*, which stays the tail of the page.
-**Home screen widget** takes that place, but only for a reader who has one —
-see *The widget key* below.
+**Home screen widget** comes after even that, but only for a reader who has
+one — see *The widget key* below.
 
 **Week start** — any of the seven days, or none; Saturday out of the box. It
 draws a break where each new week begins, on both Today and Upcoming, so a run
@@ -392,11 +392,13 @@ a change to one needs the other and a new version in place of `b1`.
 
 Nobody without the widget sees any of this. The widget opens the page with
 `?widget=1`, which sets a flag in `localStorage` under `bodhi.widget` and is
-then dropped from the address. With the flag set, a bar at the foot of every
-view appears whenever the days have changed since the key was last copied, and
-goes once it is tapped; Settings also keeps the key in a panel of its own.
+then dropped from the address. With the flag set, the key
+sits in a panel at the very foot of Settings, with a button to copy it and a
+line saying whether the marked days have changed since it was last copied.
 Settings the widget does not draw — week start, theme, the dhūta period, the
-leap long fast — do not raise it. **Reset to defaults** leaves the flag alone.
+leap long fast — leave the key as it is. It shows nowhere else: a bar at the
+foot of every view was tried on 2026-12-29 and taken out the same day.
+**Reset to defaults** leaves the flag alone.
 
 ### Where it is kept
 
