@@ -134,6 +134,17 @@ looking right.
   `window.scrollY` or `window.scrollTo` wants `scroller()`. `body` is
   `overflow-x:clip`, not `hidden`, so `position:sticky` descendants still
   stick.
+- **The widget key has a second half outside this repo.** `widgetKey()` packs
+  the settings that decide which days carry a mark; the home screen widget (a
+  Claude artifact titled "Bodhi Precepts") unpacks them with `readKey()` and
+  applies the same rules, moves before rules. A new setting that changes which
+  days are marked has to be added to both, under a new version prefix, or the
+  widget goes on showing the old days with nothing to say so. Checked on
+  2026-12-29 by drawing 400 random settings in the real page and comparing
+  every day to the end of the data with the widget's reading of the key: no
+  difference. The widget also reads `data.csv` by column name.
+- **`saveSettings()` calls `renderWidgetKey()`**, so the bar needs no call of
+  its own from a new control, as long as the control saves through it.
 - **The Precepts view is scoped, and it has to stay that way.** Its CSS lives
   under `#view-precepts`, the seven class names this page already spends
   elsewhere are prefixed `p-` there (`.p-card`, `.p-tags`, `.p-lit`, …), and

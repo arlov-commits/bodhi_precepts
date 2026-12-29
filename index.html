@@ -179,6 +179,14 @@ body{
   overflow-x:clip;
 }
 
+/* The widget key, offered at the foot of every view while it is out of date */
+.widgetbar{flex:0 0 auto;font:inherit;font-size:.9rem;letter-spacing:.02em;
+  padding:.7rem 1rem;border:0;border-top:1px solid var(--line);
+  background-color:var(--fast);color:var(--bn-on);cursor:pointer}
+.widgetbar[hidden],#widget-setting[hidden]{display:none}
+.widgetbar:focus-visible{outline:2px solid var(--ink);outline-offset:-4px}
+#widget-state code{overflow-wrap:anywhere}
+
 /* ------------------------------------------------------------- shell */
 /* One viewport tall, and the only thing that scrolls is .scroll. `dvh`
    tracks the visible viewport as the browser's chrome slides; the `vh` line
@@ -1310,6 +1318,18 @@ body.no-dhuta .dhuta-only{display:none}
       <p class="state" id="opt-install-state"></p>
     </div>
 
+    <!-- Only for a reader who has the widget: hidden until the page has been
+         opened from one. See "the widget key" in the script. -->
+    <div class="setting" id="widget-setting" hidden>
+      <h3>Home screen widget</h3>
+      <p>The widget cannot see these settings, so it reads them from a short
+        key: which days are fast days, which carry the recitation, and any
+        day moved. After a change here, copy the key and paste it over the
+        old one in the widget's own settings, under App settings.</p>
+      <button class="chip" type="button" id="widget-copy">Copy the key</button>
+      <p class="state" id="widget-state"></p>
+    </div>
+
     <div class="setting">
       <h3>Where this is kept</h3>
       <p>These settings, the theme picked from the masthead, and the filters
@@ -1439,6 +1459,9 @@ body.no-dhuta .dhuta-only{display:none}
       </div>
     </div>
   </div>
+  <!-- Shown only while a widget exists and holds an older key. In flow like
+       the bar under it, and for the same reason. -->
+  <button class="widgetbar" type="button" id="widget-bar" hidden></button>
   <!-- In flow at the foot of the shell, so there is no viewport for it to be
        stranded outside of. The safe-area inset is padding rather than margin,
        so the bar's own ground still paints into it under a home indicator. -->
@@ -1677,7 +1700,143 @@ body.no-dhuta .dhuta-only{display:none}
   function saveSettings() {
     try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
     catch (err) { /* nothing to do but keep the session's choice */ }
+    renderWidgetKey();
   }
+
+  /* the widget key --------------------------------------------------- */
+  /* A home screen widget runs outside this browser and cannot read its
+     storage, so the settings that decide which days carry a mark travel to
+     it as a short key the reader pastes over. Six fields and a check, joined
+     by hyphens, all base 36 so that no keyboard's capitals can spoil it:
+
+       b1 - fast days from the start - fast days from the end - recitation
+          - moved fasts - moved recitations - check
+
+     The fast days are bit masks, day 1 the lowest bit. The recitation is n
+     (none), w and the phase of its fortnight, or l and its two lunar days,
+     0 for a blank and z for the last of the month. A move is two dates of
+     three digits, counted in days from 1 January 2026. The widget's field
+     holds 100 characters, so only the moves still ahead go in, the soonest
+     twelve. The widget decodes this; change one side and change the other,
+     under a new version in place of b1.
+
+     Nobody without the widget should meet any of it. The widget opens this
+     page with ?widget=1, and that is what uncovers it in this browser. */
+  var WIDGET_KEY = "bodhi.widget", MOVES_MAX = 12;
+  /* What the widget assumes until it is given a key: the default six, and
+     recitation on lunar 8 and 23. */
+  var WIDGET_START = "b1-2ifeo-3-l8n-0-0-";
+  var widget = { on: false, copied: "" };
+  var widgetDone = null;
+  function dayCount(s) {
+    var p = s.split("-");
+    return Date.UTC(+p[0], p[1] - 1, +p[2]) / 86400000;
+  }
+  var MOVE_EPOCH = dayCount("2026-01-01");
+  function movesFor(kind, all) {
+    var m = settings.moves[kind], out = [];
+    var on = kind === "fast" ? fastOn() : reciteOn();
+    if (!on) return out;
+    var floor = dayCount(iso(new Date())) - 1;
+    for (var src in m) {
+      if (!m.hasOwnProperty(src)) continue;
+      var a = dayCount(src), b = dayCount(m[src]);
+      if (all || Math.max(a, b) >= floor)
+        out.push({ at: Math.max(a, b), code: [a, b].map(function (d) {
+          return ("00" + (d - MOVE_EPOCH).toString(36)).slice(-3);
+        }).join("") });
+    }
+    return out.sort(function (x, y) {
+      return x.at - y.at || (x.code < y.code ? -1 : 1);
+    });
+  }
+  function widgetKey(all) {
+    var start = 0, end = 0, rec = "n", spare = MOVES_MAX;
+    settings.fastRules.forEach(function (r) {
+      var bit = Math.pow(2, r.n - 1);
+      if (r.f === "start") start += bit; else end += bit;
+    });
+    if (FORTNIGHT.indexOf(settings.reciteMode) > -1)
+      rec = "w" + (dayCount(settings.reciteAnchor) % 14).toString(36);
+    else if (settings.reciteMode === "lunar" && reciteOn())
+      rec = "l" + (settings.reciteDayA || 0).toString(36) +
+        (settings.reciteDayB === "last" ? "z"
+          : (settings.reciteDayB || 0).toString(36));
+    var moved = MOVE_KINDS.map(function (k) {
+      var m = movesFor(k, all);
+      if (!all) { m = m.slice(0, spare); spare -= m.length; }
+      return m.map(function (x) { return x.code; }).join("") || "0";
+    });
+    var body = ["b1", start.toString(36), end.toString(36), rec]
+      .concat(moved).join("-") + "-", sum = 7;
+    for (var i = 0; i < body.length; i++)
+      sum = (sum * 31 + body.charCodeAt(i)) % 1296;
+    return all ? body : body + ("0" + sum.toString(36)).slice(-2);
+  }
+  function saveWidget() {
+    try { localStorage.setItem(WIDGET_KEY, JSON.stringify(widget)); }
+    catch (err) { /* as above */ }
+  }
+  function loadWidget() {
+    try {
+      var w = JSON.parse(localStorage.getItem(WIDGET_KEY) || "{}");
+      widget.on = w.on === true;
+      widget.copied = typeof w.copied === "string" ? w.copied : WIDGET_START;
+    } catch (err) { widget.copied = WIDGET_START; }
+    if (/[?&]widget=1(&|$)/.test(location.search)) {
+      widget.on = true;
+      saveWidget();
+      /* so that a reload or a bookmark is the plain address again */
+      if (window.history && history.replaceState)
+        history.replaceState(null, "", location.pathname + location.hash);
+    }
+  }
+  function renderWidgetKey(copied) {
+    var bar = document.getElementById("widget-bar");
+    var fresh = widgetKey(true) === widget.copied;
+    clearTimeout(widgetDone);
+    document.getElementById("widget-setting").hidden = !widget.on;
+    bar.hidden = !widget.on || (fresh && !copied);
+    bar.textContent = copied ? "Copied. Paste it into the widget's App settings"
+      : "Your widget is out of date. Tap to copy its new key";
+    if (copied) widgetDone = setTimeout(renderWidgetKey, 6000);
+    if (!widget.on) return;
+    var ahead = movesFor("fast").length + movesFor("recite").length;
+    document.getElementById("widget-state").innerHTML =
+      "<code>" + widgetKey() + "</code><br>" +
+      (fresh ? "The widget has these settings, if this key was pasted in."
+             : "Changed since the key was last copied.") +
+      (ahead > MOVES_MAX ? " It holds the next " + MOVES_MAX +
+        " moved days of " + ahead + "." : "");
+  }
+  function copyWidgetKey() {
+    var key = widgetKey();
+    function done() {
+      widget.copied = widgetKey(true);
+      saveWidget();
+      renderWidgetKey(true);
+    }
+    function fallback() {
+      var box = document.createElement("textarea");
+      box.value = key;
+      box.style.position = "absolute";
+      box.style.left = "-9999px";
+      document.body.appendChild(box);
+      box.select();
+      var ok = false;
+      try { ok = document.execCommand("copy"); } catch (err) { /* below */ }
+      document.body.removeChild(box);
+      if (ok) done();
+      else window.prompt("Copy this key", key);
+    }
+    if (navigator.clipboard && window.isSecureContext)
+      navigator.clipboard.writeText(key).then(done, fallback);
+    else fallback();
+  }
+  document.getElementById("widget-bar").addEventListener("click",
+    copyWidgetKey);
+  document.getElementById("widget-copy").addEventListener("click",
+    copyWidgetKey);
   /* Three themes, cycled from the masthead. Auto follows the device clock
      rather than the system setting: light between 6am and 6pm, dark outside
      it, rechecked while the page is left open. */
@@ -2550,6 +2709,8 @@ body.no-dhuta .dhuta-only{display:none}
     });
   });
   drawNavs();
+  loadWidget();
+  renderWidgetKey();
 
   /* settings --------------------------------------------------------- */
   var modeSel = document.getElementById("opt-mode");
