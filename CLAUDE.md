@@ -143,6 +143,14 @@ looking right.
   2026-12-29 by drawing 400 random settings in the real page and comparing
   every day to the end of the data with the widget's reading of the key: no
   difference. The widget also reads `data.csv` by column name.
+- **The site is served from two addresses, and each keeps its own settings.**
+  A push to `main` lands on both `bodhi-precepts.pages.dev` (Cloudflare Pages)
+  and `arlov-commits.github.io/bodhi_precepts` (GitHub Pages), with the same
+  files, but browser storage belongs to the address. The app is installed from
+  the **pages.dev** one, so anything outside that links to the app has to use
+  it. The widget was first pointed at the GitHub copy; its tap opened a browser
+  tab, and the key made there described settings nobody had chosen. Found on
+  2026-12-29 from the phone's "Open by default" screen, which names the address.
 - **`saveSettings()` calls `renderWidgetKey()`**, so the key needs no call
   of its own from a new control, as long as the control saves through it. The
   key belongs at the foot of Settings and nowhere else.

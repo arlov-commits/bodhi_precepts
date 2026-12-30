@@ -377,8 +377,8 @@ the download links says so.
 
 There is a home screen widget for Android, made with Claude and kept there as
 a private artifact, not in this repo. It draws today, the next fast and the
-next recitation. It fetches `data.csv` from the published site for the lunar
-calendar and the events, so that file's columns `date`, `monthNum`, `dayNum`,
+next recitation. It fetches `data.csv` from <https://bodhi-precepts.pages.dev/>
+for the lunar calendar and the events, so that file's columns `date`, `monthNum`, `dayNum`,
 `leap` and `event` are read by something outside this repo.
 
 What it cannot reach is this browser's storage, so a reader's own settings
@@ -390,7 +390,7 @@ widget rather than read as other days. The format is written out above
 `widgetKey()` in `index.html`; the widget's `readKey()` is its other half, and
 a change to one needs the other and a new version in place of `b1`.
 
-Nobody without the widget sees any of this. The widget opens the page with
+Nobody without the widget sees any of this. The widget opens that same site with
 `?widget=1`, which sets a flag in `localStorage` under `bodhi.widget` and is
 then dropped from the address. With the flag set, the key
 sits in a panel at the very foot of Settings, with a button to copy it and a
